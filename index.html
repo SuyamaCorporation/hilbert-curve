@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ヒルベルト曲線アニメーション — アプリ工場 #230</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)} }
+  .fade-in { animation: fadeIn 0.4s ease both; }
+  #svgWrap { position: relative; }
+  #overlay { position: absolute; inset: 0; border-radius: 0.75rem; pointer-events: none; }
+</style>
+</head>
+<body class="bg-gradient-to-br from-slate-950 via-violet-950 to-indigo-950 min-h-screen text-slate-100">
+
+<header class="bg-gradient-to-r from-violet-900 via-indigo-900 to-purple-900 shadow-2xl border-b border-violet-700/30">
+  <div class="max-w-5xl mx-auto px-6 py-10">
+    <div class="flex items-center gap-3 mb-3">
+      <span class="text-4xl">🌈</span>
+      <span class="text-sm bg-violet-500/20 text-violet-300 px-3 py-1 rounded-full border border-violet-600/40">アプリ工場 #230</span>
+    </div>
+    <h1 class="text-4xl md:text-5xl font-bold mb-2 text-violet-100">ヒルベルト曲線</h1>
+    <p class="text-violet-300/80 text-lg">空間充填フラクタルの虹色アニメーション</p>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-4 py-8 space-y-6 fade-in">
+
+  <div class="grid md:grid-cols-3 gap-6">
+
+    <!-- SVG Display -->
+    <div class="md:col-span-2 bg-slate-900/70 rounded-2xl shadow-2xl p-4 border border-violet-800/30">
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="font-semibold text-violet-300">🖼 ヒルベルト曲線</h2>
+        <div class="flex gap-2">
+          <button id="playBtn" class="text-xs bg-violet-600 hover:bg-violet-500 text-white px-3 py-1.5 rounded-lg transition" aria-label="アニメーション再生">▶ アニメーション</button>
+          <button id="svgDl" class="text-xs bg-slate-600 hover:bg-slate-500 text-white px-3 py-1.5 rounded-lg transition" aria-label="SVGダウンロード">💾 SVG</button>
+        </div>
+      </div>
+
+      <div id="svgWrap" class="flex justify-center rounded-xl overflow-hidden" style="background:#080314; height:460px">
+        <svg id="hsvg" width="100%" height="100%" viewBox="0 0 512 512" role="img" aria-label="ヒルベルト曲線">
+          <path id="hpath" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <div id="statsRow" class="mt-3 flex flex-wrap gap-5 text-xs text-violet-400/80 justify-center">
+        <span>オーダー: <strong id="statOrder" class="text-violet-300">4</strong></span>
+        <span>線分数: <strong id="statSegs" class="text-violet-300">—</strong></span>
+        <span>アニメ進捗: <strong id="statProg" class="text-violet-300">—</strong></span>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="space-y-4">
+      <div class="bg-slate-800/60 rounded-2xl p-4 border border-violet-800/30">
+        <h3 class="font-semibold text-violet-300 mb-4">⚙️ 設定</h3>
+
+        <div class="space-y-3">
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1">
+              <label for="orderSlider">オーダー（次数）</label>
+              <span id="orderVal" class="text-violet-300 font-bold">4</span>
+            </div>
+            <input id="orderSlider" type="range" min="1" max="7" value="4" class="w-full accent-violet-500" aria-label="オーダー">
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1">
+              <label for="strokeW">線の太さ</label>
+              <span id="strokeWVal" class="text-violet-300 font-bold">2</span>
+            </div>
+            <input id="strokeW" type="range" min="0.5" max="6" step="0.5" value="2" class="w-full accent-violet-500" aria-label="線の太さ">
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1">
+              <label for="speedSlider">アニメ速度</label>
+              <span id="speedVal" class="text-violet-300 font-bold">中</span>
+            </div>
+            <input id="speedSlider" type="range" min="1" max="5" value="3" class="w-full accent-violet-500" aria-label="アニメーション速度">
+          </div>
+
+          <div>
+            <label class="text-xs text-slate-400 block mb-2">カラーモード</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-cm="rainbow" class="cm-btn text-xs py-1.5 rounded-lg bg-violet-800 hover:bg-violet-700 transition">🌈 虹色</button>
+              <button data-cm="fire" class="cm-btn text-xs py-1.5 rounded-lg bg-slate-700 hover:bg-orange-800 transition">🔥 炎</button>
+              <button data-cm="ocean" class="cm-btn text-xs py-1.5 rounded-lg bg-slate-700 hover:bg-blue-800 transition">🌊 海</button>
+              <button data-cm="mono" class="cm-btn text-xs py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 transition">⚪ 白</button>
+              <button data-cm="neon" class="cm-btn text-xs py-1.5 rounded-lg bg-slate-700 hover:bg-purple-800 transition">💜 ネオン</button>
+              <button data-cm="spring" class="cm-btn text-xs py-1.5 rounded-lg bg-slate-700 hover:bg-green-800 transition">🌿 スプリング</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="bgColorPick" class="text-xs text-slate-400 block mb-1">背景色</label>
+            <input id="bgColorPick" type="color" value="#080314" class="w-full h-8 rounded cursor-pointer border-0" aria-label="背景色">
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-800/40 rounded-xl p-3 border border-violet-800/20 text-xs text-violet-300/60 space-y-1">
+        <p>オーダー n の線分数: <strong class="text-violet-300">4ⁿ − 1</strong></p>
+        <p>格子点数: <strong class="text-violet-300">4ⁿ</strong></p>
+        <p>空間充填性: n→∞ で平面を隙間なく充填</p>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const STORAGE_KEY = 'app-factory-hilbert-curve-v1';
+
+let state = {
+  order: 4,
+  colorMode: 'rainbow',
+  strokeW: 2,
+  speed: 3,
+  bgColor: '#080314'
+};
+
+function loadState() {
+  try { const s = JSON.parse(localStorage.getItem(STORAGE_KEY)); if(s) state={...state,...s}; } catch(e){}
+}
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+// Hilbert curve point generation using iterative approach
+function hilbertPoints(order) {
+  const n = 1 << order; // 2^order
+  const pts = [];
+  for (let i = 0; i < n*n; i++) {
+    let x = 0, y = 0;
+    let s = 1, d = i;
+    while (s < n) {
+      const rx = (d >> 1) & 1;
+      const ry = (d ^ rx) & 1;
+      if (ry === 0) {
+        if (rx === 1) { x = s - 1 - x; y = s - 1 - y; }
+        [x, y] = [y, x];
+      }
+      x += s * rx;
+      y += s * ry;
+      d >>= 2;
+      s <<= 1;
+    }
+    pts.push([x, y]);
+  }
+  return pts;
+}
+
+function getColor(t, mode) {
+  if (mode === 'rainbow') return `hsl(${Math.round(t*360)},90%,65%)`;
+  if (mode === 'fire') return `hsl(${Math.round(30-t*30)},95%,${40+t*30}%)`;
+  if (mode === 'ocean') return `hsl(${Math.round(185+t*55)},80%,${40+t*25}%)`;
+  if (mode === 'mono') return `rgba(255,255,255,${0.4+t*0.6})`;
+  if (mode === 'neon') return `hsl(${Math.round(270+t*90)},100%,${55+t*20}%)`;
+  if (mode === 'spring') return `hsl(${Math.round(100+t*60)},80%,${45+t*20}%)`;
+  return 'white';
+}
+
+const svg = document.getElementById('hsvg');
+const hpath = document.getElementById('hpath');
+
+let allPoints = [];
+let animating = false;
+let animRAF = null;
+let currentSegIdx = 0;
+const SVG_SIZE = 512;
+const PADDING = 20;
+
+function buildSVGPoints(pts) {
+  const order = state.order;
+  const n = 1 << order;
+  const step = (SVG_SIZE - PADDING*2) / (n - 1);
+  return pts.map(([x, y]) => [
+    PADDING + x * step,
+    SVG_SIZE - PADDING - y * step
+  ]);
+}
+
+function renderFull(svgPts) {
+  // Build multi-colored polyline using individual path segments
+  // Clear existing colored paths
+  svg.querySelectorAll('.hseg').forEach(e => e.remove());
+  hpath.setAttribute('d', '');
+
+  const total = svgPts.length - 1;
+  if (total < 1) return;
+
+  // Build grouped paths by hue bucket for performance
+  const BUCKETS = Math.min(total, 512);
+  const bucketSize = Math.ceil(total / BUCKETS);
+  const buckets = Array.from({length: BUCKETS}, () => []);
+  for (let i = 0; i < total; i++) {
+    const b = Math.floor(i / bucketSize);
+    if (!buckets[b]) buckets[b] = [];
+    buckets[b].push(i);
+  }
+
+  const frag = document.createDocumentFragment();
+  buckets.forEach((indices, bi) => {
+    if (!indices.length) return;
+    const t = (indices[0] + indices[indices.length-1]) / 2 / total;
+    const color = getColor(t, state.colorMode);
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    let d = '';
+    for (const i of indices) {
+      if (d === '') d = `M${svgPts[i][0].toFixed(1)},${svgPts[i][1].toFixed(1)}`;
+      d += ` L${svgPts[i+1][0].toFixed(1)},${svgPts[i+1][1].toFixed(1)}`;
+    }
+    p.setAttribute('d', d);
+    p.setAttribute('stroke', color);
+    p.setAttribute('stroke-width', state.strokeW);
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke-linecap', 'round');
+    p.setAttribute('stroke-linejoin', 'round');
+    p.classList.add('hseg');
+    frag.appendChild(p);
+  });
+  svg.appendChild(frag);
+
+  document.getElementById('statSegs').textContent = total.toLocaleString();
+  document.getElementById('statProg').textContent = '100%';
+}
+
+function renderAnimated(svgPts, upTo) {
+  svg.querySelectorAll('.hseg').forEach(e => e.remove());
+  const total = svgPts.length - 1;
+  const end = Math.min(upTo, total);
+
+  const BUCKETS = Math.min(end, 256);
+  const bucketSize = Math.ceil(end / BUCKETS);
+  const frag = document.createDocumentFragment();
+
+  for (let b = 0; b < BUCKETS; b++) {
+    const startI = b * bucketSize;
+    const endI = Math.min((b+1)*bucketSize, end);
+    if (startI >= endI) continue;
+    const t = (startI + endI) / 2 / total;
+    const color = getColor(t, state.colorMode);
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    let d = `M${svgPts[startI][0].toFixed(1)},${svgPts[startI][1].toFixed(1)}`;
+    for (let i = startI; i < endI; i++) {
+      d += ` L${svgPts[i+1][0].toFixed(1)},${svgPts[i+1][1].toFixed(1)}`;
+    }
+    p.setAttribute('d', d);
+    p.setAttribute('stroke', color);
+    p.setAttribute('stroke-width', state.strokeW);
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke-linecap', 'round');
+    p.setAttribute('stroke-linejoin', 'round');
+    p.classList.add('hseg');
+    frag.appendChild(p);
+  }
+  svg.appendChild(frag);
+
+  const pct = Math.round(upTo / total * 100);
+  document.getElementById('statProg').textContent = `${pct}%`;
+  document.getElementById('statSegs').textContent = total.toLocaleString();
+}
+
+function compute() {
+  const pts = hilbertPoints(state.order);
+  allPoints = buildSVGPoints(pts);
+  document.getElementById('statOrder').textContent = state.order;
+  document.getElementById('svgWrap').style.background = state.bgColor;
+}
+
+function render() {
+  compute();
+  renderFull(allPoints);
+}
+
+const SPEED_STEPS = [1, 3, 8, 20, 50]; // segments per frame
+const SPEED_LABELS = ['遅', '低', '中', '高', '速'];
+
+function startAnim() {
+  if (animating) { stopAnim(); return; }
+  compute();
+  animating = true;
+  currentSegIdx = 0;
+  document.getElementById('playBtn').textContent = '⏹ 停止';
+  const total = allPoints.length - 1;
+  const step = SPEED_STEPS[state.speed - 1];
+
+  function frame() {
+    if (!animating) return;
+    currentSegIdx = Math.min(currentSegIdx + step, total);
+    renderAnimated(allPoints, currentSegIdx);
+    if (currentSegIdx < total) {
+      animRAF = requestAnimationFrame(frame);
+    } else {
+      animating = false;
+      document.getElementById('playBtn').textContent = '▶ アニメーション';
+    }
+  }
+  animRAF = requestAnimationFrame(frame);
+}
+
+function stopAnim() {
+  animating = false;
+  if (animRAF) cancelAnimationFrame(animRAF);
+  document.getElementById('playBtn').textContent = '▶ アニメーション';
+}
+
+document.getElementById('playBtn').addEventListener('click', startAnim);
+
+document.getElementById('orderSlider').addEventListener('input', e => {
+  state.order = parseInt(e.target.value);
+  document.getElementById('orderVal').textContent = state.order;
+  stopAnim(); render(); saveState();
+});
+document.getElementById('strokeW').addEventListener('input', e => {
+  state.strokeW = parseFloat(e.target.value);
+  document.getElementById('strokeWVal').textContent = state.strokeW;
+  if (!animating) render(); saveState();
+});
+document.getElementById('speedSlider').addEventListener('input', e => {
+  state.speed = parseInt(e.target.value);
+  document.getElementById('speedVal').textContent = SPEED_LABELS[state.speed-1];
+  saveState();
+});
+document.getElementById('bgColorPick').addEventListener('input', e => {
+  state.bgColor = e.target.value;
+  document.getElementById('svgWrap').style.background = state.bgColor;
+  saveState();
+});
+
+document.querySelectorAll('.cm-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.colorMode = btn.dataset.cm;
+    document.querySelectorAll('.cm-btn').forEach(b => b.classList.replace('bg-violet-800','bg-slate-700'));
+    btn.classList.replace('bg-slate-700','bg-violet-800');
+    if (!animating) render();
+    saveState();
+  });
+});
+
+document.getElementById('svgDl').addEventListener('click', () => {
+  const svgEl = document.getElementById('hsvg');
+  const serialized = new XMLSerializer().serializeToString(svgEl);
+  const blob = new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" style="background:${state.bgColor}">${svgEl.innerHTML}</svg>`], {type:'image/svg+xml'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `hilbert-order${state.order}.svg`; a.click();
+});
+
+// Init
+loadState();
+document.getElementById('orderSlider').value = state.order;
+document.getElementById('orderVal').textContent = state.order;
+document.getElementById('strokeW').value = state.strokeW;
+document.getElementById('strokeWVal').textContent = state.strokeW;
+document.getElementById('speedSlider').value = state.speed;
+document.getElementById('speedVal').textContent = SPEED_LABELS[state.speed-1];
+document.getElementById('bgColorPick').value = state.bgColor;
+document.querySelectorAll('.cm-btn').forEach(b => {
+  if (b.dataset.cm === state.colorMode) b.classList.replace('bg-slate-700','bg-violet-800');
+});
+render();
+</script>
+</body>
+</html>
